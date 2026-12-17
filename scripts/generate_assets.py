@@ -90,7 +90,7 @@ def make_ogg(name, notes, total_dur):
             if idx >= n_samples:
                 break
             t = k / sr
-            env = math.sin(math.pi * k / max(1, n - 1)) ** 1.4
+            env = max(0.0, math.sin(math.pi * k / max(1, n - 1))) ** 1.4
             buf[idx] += vol * env * math.sin(2.0 * math.pi * freq * t)
     wav_path = os.path.join(work, f"{name}.wav")
     ogg_path = os.path.join(OUT_UI, f"{name}.ogg")
