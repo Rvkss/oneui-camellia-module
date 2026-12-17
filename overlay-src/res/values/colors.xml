@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Samsung One UI Signature Blue Accent -->
+    <color name="accent_device_default_light">#FF0381FE</color>
+    <color name="accent_device_default_dark">#FF3E91FF</color>
+    <color name="system_accent1_500">#FF0381FE</color>
+    <color name="system_accent1_600">#FF0072DE</color>
+    <color name="system_accent1_200">#FF80BFFF</color>
+</resources>

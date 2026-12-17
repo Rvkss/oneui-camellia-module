@@ -15,25 +15,31 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Compile & Sign RRO Overlay APK
+      - name: Compile & Sign RRO Overlays
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_SDK_ROOT/build-tools/* | tail -n 1)
           PLATFORM=$(ls -d $ANDROID_SDK_ROOT/platforms/android-* | tail -n 1)/android.jar
 
           mkdir -p build module/system/product/overlay
-          $BUILD_TOOLS/aapt2 compile --dir overlay-src/res -o build/res.zip
-          $BUILD_TOOLS/aapt2 link -I "$PLATFORM" --manifest overlay-src/AndroidManifest.xml -o build/unsigned.apk build/res.zip
-
           keytool -genkey -v -keystore build/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OneUI,O=Camellia,C=IN"
-          $BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out module/system/product/overlay/OneUICamelliaOverlay.apk build/unsigned.apk
+
+          # 1. Framework Overlay (Icons, Corners, Colors)
+          $BUILD_TOOLS/aapt2 compile --dir overlay-src/res -o build/fw_res.zip
+          $BUILD_TOOLS/aapt2 link -I "$PLATFORM" --manifest overlay-src/AndroidManifest.xml -o build/fw_unsigned.apk build/fw_res.zip
+          $BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out module/system/product/overlay/OneUIFrameworkOverlay.apk build/fw_unsigned.apk
+
+          # 2. SystemUI Overlay (QS & Notifications)
+          $BUILD_TOOLS/aapt2 compile --dir overlay-sysui/res -o build/sysui_res.zip
+          $BUILD_TOOLS/aapt2 link -I "$PLATFORM" --manifest overlay-sysui/AndroidManifest.xml -o build/sysui_unsigned.apk build/sysui_res.zip
+          $BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out module/system/product/overlay/OneUISystemUIOverlay.apk build/sysui_unsigned.apk
 
       - name: Package Magisk ZIP
         run: |
           cd module
-          zip -r ../OneUI-Camellia-v1.0.zip .
+          zip -r ../OneUI-Camellia-v1.1.zip .
 
       - name: Upload Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-${{ github.run_number }}
-          files: OneUI-Camellia-v1.0.zip
+          tag_name: v1.1-${{ github.run_number }}
+          files: OneUI-Camellia-v1.1.zip
