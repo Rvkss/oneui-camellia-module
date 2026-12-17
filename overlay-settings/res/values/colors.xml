@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="settingslib_materialColorPrimary">#FF0381FE</color>
+    <color name="settingslib_accent_device_default_light">#FF0381FE</color>
+    <color name="settingslib_accent_device_default_dark">#FF3E91FF</color>
+</resources>

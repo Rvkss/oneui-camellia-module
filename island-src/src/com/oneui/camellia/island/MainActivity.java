@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private TextView statusView;
     private TextView dimsView;
+    private Button aodToggleBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,17 +38,17 @@ public class MainActivity extends Activity {
         scroll.addView(root);
 
         TextView header = new TextView(this);
-        header.setText("One UI Island");
+        header.setText("One UI Island v1.3");
         header.setTextColor(Color.WHITE);
-        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 29);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(header);
 
         TextView sub = new TextView(this);
-        sub.setText("Camellia Punch-Hole Pill & Live Notifications");
+        sub.setText("Media Pill, Notifications & LCD-Safe Smart AOD");
         sub.setTextColor(Color.parseColor("#9AA0A6"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        sub.setPadding(0, dp(4), 0, dp(22));
+        sub.setPadding(0, dp(4), 0, dp(20));
         root.addView(sub);
 
         LinearLayout statusCard = makeCard();
@@ -83,6 +84,25 @@ public class MainActivity extends Activity {
                 sendInternal(IslandListenerService.ACTION_TEST);
             }
         }));
+        root.addView(makeSpacer(10));
+
+        root.addView(makeButton("Preview Smart AOD (8s LCD Safe)", "#2C2C2E", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, AodActivity.class));
+            }
+        }));
+        root.addView(makeSpacer(10));
+
+        aodToggleBtn = makeButton("Smart AOD on Charging: OFF", "#1C1C1E", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean next = !prefs.getBoolean("aod_on_charge", false);
+                prefs.edit().putBoolean("aod_on_charge", next).apply();
+                refreshUi();
+            }
+        });
+        root.addView(aodToggleBtn);
         root.addView(makeSpacer(18));
 
         LinearLayout tuningCard = makeCard();
@@ -114,10 +134,20 @@ public class MainActivity extends Activity {
         boolean ov = Settings.canDrawOverlays(this);
         String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         boolean nl = flat != null && flat.contains(getPackageName());
+        boolean aodCharge = prefs.getBoolean("aod_on_charge", false);
+
         statusView.setText(
                 "Overlay Permission: " + (ov ? "ON" : "OFF") +
-                "\nNotification Access: " + (nl ? "ON" : "OFF")
+                "\nNotification Access: " + (nl ? "ON" : "OFF") +
+                "\nMusic Pill: " + (nl ? "Active" : "Needs Notification Access")
         );
+
+        aodToggleBtn.setText("Smart AOD on Charging: " + (aodCharge ? "ON" : "OFF"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor(aodCharge ? "#0381FE" : "#1C1C1E"));
+        bg.setCornerRadius(dp(22));
+        aodToggleBtn.setBackground(bg);
+
         int top = prefs.getInt("top_px", 12);
         int w = prefs.getInt("width_dp", 116);
         int h = prefs.getInt("height_dp", 30);

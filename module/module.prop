@@ -1,6 +1,6 @@
 id=oneui_camellia_look
 name=One UI Look for Camellia (A17)
-version=v1.2
-versionCode=3
+version=v1.3
+versionCode=4
 author=Ravindra
-description=One UI Colors, Squircle icons, SystemUI overlay, Bootanimation, UI chimes & 4GB RAM tuning
+description=One UI Colors, Squircle icons, SystemUI & Settings overlays, Bootanimation, UI chimes & 4GB RAM tuning
