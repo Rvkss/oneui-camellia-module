@@ -1,4 +1,4 @@
-name: Build One UI Magisk Module
+name: Build One UI Pack v1.2
 
 on:
   push:
@@ -15,31 +15,53 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Compile & Sign RRO Overlays
+      - name: Install asset tools
         run: |
-          BUILD_TOOLS=$(ls -d $ANDROID_SDK_ROOT/build-tools/* | tail -n 1)
-          PLATFORM=$(ls -d $ANDROID_SDK_ROOT/platforms/android-* | tail -n 1)/android.jar
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil fonts-dejavu-core zip
 
-          mkdir -p build module/system/product/overlay
+      - name: Generate Boot Animation & UI Chimes
+        run: |
+          python3 scripts/generate_assets.py
+
+      - name: Compile Overlays & Dynamic Island APK
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_SDK_ROOT/build-tools/* | sort -V | tail -n 1)
+          PLATFORM=$(ls -d $ANDROID_SDK_ROOT/platforms/android-* | sort -V | tail -n 1)/android.jar
+
+          mkdir -p build module/system/product/overlay build/island_classes build/island_dex
+          rm -f module/system/product/overlay/*.apk
           keytool -genkey -v -keystore build/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OneUI,O=Camellia,C=IN"
 
-          # 1. Framework Overlay (Icons, Corners, Colors)
+          # 1. Framework Overlay
           $BUILD_TOOLS/aapt2 compile --dir overlay-src/res -o build/fw_res.zip
           $BUILD_TOOLS/aapt2 link -I "$PLATFORM" --manifest overlay-src/AndroidManifest.xml -o build/fw_unsigned.apk build/fw_res.zip
           $BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out module/system/product/overlay/OneUIFrameworkOverlay.apk build/fw_unsigned.apk
 
-          # 2. SystemUI Overlay (QS & Notifications)
+          # 2. SystemUI Overlay
           $BUILD_TOOLS/aapt2 compile --dir overlay-sysui/res -o build/sysui_res.zip
           $BUILD_TOOLS/aapt2 link -I "$PLATFORM" --manifest overlay-sysui/AndroidManifest.xml -o build/sysui_unsigned.apk build/sysui_res.zip
           $BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out module/system/product/overlay/OneUISystemUIOverlay.apk build/sysui_unsigned.apk
 
+          # 3. Standalone Dynamic Island APK (No Gradle needed)
+          $BUILD_TOOLS/aapt2 compile --dir island-src/res -o build/island_res.zip
+          $BUILD_TOOLS/aapt2 link -I "$PLATFORM" --manifest island-src/AndroidManifest.xml -o build/island_base.apk build/island_res.zip
+          javac --release 11 -cp "$PLATFORM" -d build/island_classes island-src/src/com/oneui/camellia/island/*.java
+          $BUILD_TOOLS/d8 --min-api 29 --lib "$PLATFORM" --output build/island_dex $(find build/island_classes -name '*.class')
+          cp build/island_base.apk build/island_with_dex.apk
+          (cd build/island_dex && zip -u ../island_with_dex.apk classes.dex)
+          $BUILD_TOOLS/zipalign -f -p 4 build/island_with_dex.apk build/island_aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out OneUI-DynamicIsland-v1.2.apk build/island_aligned.apk
+
       - name: Package Magisk ZIP
         run: |
           cd module
-          zip -r ../OneUI-Camellia-v1.1.zip .
+          zip -r ../OneUI-Camellia-v1.2.zip .
 
       - name: Upload Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1-${{ github.run_number }}
-          files: OneUI-Camellia-v1.1.zip
+          tag_name: v1.2-${{ github.run_number }}
+          files: |
+            OneUI-Camellia-v1.2.zip
+            OneUI-DynamicIsland-v1.2.apk
